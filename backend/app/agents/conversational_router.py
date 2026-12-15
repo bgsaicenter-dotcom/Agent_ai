@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from app.agents.intent_classifier import IntentClassifierService
 
-DATASET_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "aether_realtime_intents_updated.json"
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+DATASET_PATH = BASE_DIR / "data" / "aether_realtime_intents_v3.json"
+FALLBACK_DATASET_PATH = BASE_DIR.parent / "frontend" / "public" / "data" / "aether_realtime_intents_v3.json"
 
 _classifier = IntentClassifierService()
 
@@ -21,10 +23,11 @@ class RouteDecision:
 
 
 def load_conversation_dataset() -> dict:
-    if not DATASET_PATH.exists():
+    target = DATASET_PATH if DATASET_PATH.exists() else FALLBACK_DATASET_PATH
+    if not target.exists():
         return {"intents": []}
     try:
-        return json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+        return json.loads(target.read_text(encoding="utf-8"))
     except Exception:
         return {"intents": []}
 

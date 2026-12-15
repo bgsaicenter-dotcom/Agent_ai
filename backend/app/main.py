@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import api_router
 from app.config.settings import get_settings
+from app.database.mongodb_client import mongodb_service
 from app.database.session import init_db
 from app.middleware.security import SecurityHeadersMiddleware
 from app.routes import health
@@ -14,6 +15,11 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    if mongodb_service.is_configured:
+        try:
+            await mongodb_service.ensure_indexes()
+        except Exception:
+            pass
     yield
 
 
