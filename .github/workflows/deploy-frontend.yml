@@ -1,0 +1,29 @@
+name: Manual Deploy Frontend
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target deployment environment (staging | production)"
+        required: true
+        default: "staging"
+
+jobs:
+  build-and-deploy-frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Static Hosting Deployment Placeholder
+        run: echo "Upload frontend/dist to AWS S3 + CloudFront for ${{ inputs.environment }}"

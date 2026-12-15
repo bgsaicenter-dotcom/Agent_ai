@@ -1,0 +1,171 @@
+{
+  "version": 3,
+  "purpose": "Call-specific intent routing for Aether AI Call Assistant. Operates without mandatory LLM, agent, or MCP dependencies.",
+  "intents": [
+    {
+      "id": "call_caller_identification",
+      "handler": "static_response",
+      "category": "conversation",
+      "utterances": [
+        "Who is this?",
+        "Who am I speaking with?",
+        "Is this a real person?",
+        "Am I talking to a robot?"
+      ],
+      "responses": [
+        "I am Aether, an AI call assistant answering on behalf of the user. May I ask who is calling and how I can help?"
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_purpose_inquiry",
+      "handler": "static_response",
+      "category": "conversation",
+      "utterances": [
+        "I am calling about an appointment",
+        "I have a quick question",
+        "I am calling regarding work",
+        "This is about an urgent matter"
+      ],
+      "responses": [
+        "Thank you for sharing that. Would you like me to note a detailed message or request a callback for you?"
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_collect_message",
+      "handler": "static_response",
+      "category": "conversation",
+      "utterances": [
+        "Can I leave a message?",
+        "I would like to leave a message",
+        "Please take a message",
+        "Tell them I called"
+      ],
+      "responses": [
+        "Of course. Please share your name and the message you would like me to pass along."
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_callback_request",
+      "handler": "static_response",
+      "category": "conversation",
+      "utterances": [
+        "Can they call me back?",
+        "Please ask them to call me back",
+        "Request a callback",
+        "Have them return my call"
+      ],
+      "responses": [
+        "I have noted your callback request. Please share your preferred callback time if you have one."
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_availability_inquiry",
+      "handler": "call_availability",
+      "category": "live_context",
+      "utterances": [
+        "Is the user available?",
+        "Can I speak to them right now?",
+        "When will they be free?",
+        "Are they busy right now?"
+      ],
+      "on_unavailable": "I cannot share private availability details right now, but I can take a message or record a callback request.",
+      "response_mode": "service_result_only",
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_request_human",
+      "handler": "call_handover",
+      "category": "conversation",
+      "utterances": [
+        "Let me speak to the user",
+        "Transfer me to a human",
+        "I want to talk to a real person",
+        "Put me through to them"
+      ],
+      "responses": [
+        "Understood. I am notifying the user now so they can take over the call if available."
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_decline_ai",
+      "handler": "call_handover",
+      "category": "conversation",
+      "utterances": [
+        "I do not want to talk to an AI",
+        "No AI assistant please",
+        "Opt out of AI"
+      ],
+      "responses": [
+        "Understood. I will stop AI assistance and notify the user to answer manually or call you back."
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_recording_consent",
+      "handler": "static_response",
+      "category": "conversation",
+      "utterances": [
+        "Is this call being recorded?",
+        "Are you recording this call?",
+        "Do you save call audio?"
+      ],
+      "responses": [
+        "Call transcription or recording only occurs if enabled and consented. You can decline recording or ask to speak with the user directly."
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_clarification",
+      "handler": "static_response",
+      "category": "conversation",
+      "utterances": [
+        "Sorry I did not catch that",
+        "Could you repeat that?",
+        "What did you say?"
+      ],
+      "responses": [
+        "Certainly, let me repeat that clearly. How can I assist you or take a message for the user?"
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    },
+    {
+      "id": "call_farewell",
+      "handler": "static_response",
+      "category": "conversation",
+      "utterances": [
+        "Thanks that is all",
+        "Thank you goodbye",
+        "Okay bye"
+      ],
+      "responses": [
+        "Thank you for calling. Goodbye!"
+      ],
+      "requires_model": false,
+      "requires_agent": false,
+      "requires_mcp": false
+    }
+  ]
+}

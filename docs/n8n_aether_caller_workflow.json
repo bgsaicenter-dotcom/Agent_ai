@@ -1,0 +1,102 @@
+{
+  "name": "Aether AI Caller — n8n Telephony Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aether-incoming-call",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Incoming Call Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.AETHER_BACKEND_URL || 'http://localhost:8000') + '/api/v1/caller/webhooks/n8n' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Aether-Webhook-Secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ userId: $json.userId || 'default', callId: $json.CallSid || $json.callId || $execution.id, callerName: $json.CallerName || $json.callerName || 'Unknown Caller', phoneNumber: $json.From || $json.phoneNumber || '', event: $json.event || 'incoming', utterance: $json.SpeechResult || $json.utterance || '', isKnownContact: Boolean($json.isKnownContact) }) }}",
+        "options": {}
+      },
+      "id": "aether-dispatch",
+      "name": "Evaluate Call in Aether",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.action }}",
+              "operation": "equal",
+              "value2": "answer_ai"
+            }
+          ]
+        }
+      },
+      "id": "check-ai-action",
+      "name": "Should AI Answer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ action: 'answer_ai', disclosure: $json.disclosure, answerDelaySeconds: $json.answerDelaySeconds }) }}",
+        "options": {}
+      },
+      "id": "respond-ai",
+      "name": "Respond: Answer with Aether AI",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1020, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ action: $json.action || 'ring_manual' }) }}",
+        "options": {}
+      },
+      "id": "respond-manual",
+      "name": "Respond: Ring User Manually",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1020, 380]
+    }
+  ],
+  "connections": {
+    "Incoming Call Webhook": {
+      "main": [[{ "node": "Evaluate Call in Aether", "type": "main", "index": 0 }]]
+    },
+    "Evaluate Call in Aether": {
+      "main": [[{ "node": "Should AI Answer?", "type": "main", "index": 0 }]]
+    },
+    "Should AI Answer?": {
+      "main": [
+        [{ "node": "Respond: Answer with Aether AI", "type": "main", "index": 0 }],
+        [{ "node": "Respond: Ring User Manually", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

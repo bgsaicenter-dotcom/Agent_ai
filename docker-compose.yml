@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - ./backend/.env
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_APP_NAME: "Agentic Voice Assistant"
+        VITE_API_BASE_URL: "http://localhost:8000/api/v1"
+        VITE_WS_URL: "ws://localhost:8000/ws"
+        VITE_WEBRTC_SIGNALING_URL: "ws://localhost:8000/webrtc/signal"
+        VITE_ENABLE_BACKEND_INTEGRATION: "false"
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
