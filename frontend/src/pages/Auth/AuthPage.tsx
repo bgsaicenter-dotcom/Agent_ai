@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, User, Wifi, WifiOff } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, Phone, ShieldCheck, User, Wifi, WifiOff } from 'lucide-react';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +9,7 @@ import { getEnvironmentConfig } from '../../config/environment';
 import { useBackendHealth } from '../../hooks/useBackendHealth';
 import { AUTH_ENDPOINTS, authApi } from '../../services/api/authApi';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { DEFAULT_POPUP_DURATION_MS, useNotificationStore } from '../../stores/useNotificationStore';
 import { ENV } from '../../utils/env';
 
 type AuthMode = 'login' | 'register';
@@ -23,6 +24,7 @@ export function AuthPage() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,12 +60,26 @@ export function AuthPage() {
         mode === 'login'
           ? await authApi.login({ email: email.trim(), password })
           : await authApi.register({
-              displayName: displayName.trim(),
-              email: email.trim(),
-              password,
-            });
+            displayName: displayName.trim(),
+            email: email.trim(),
+            phoneNumber: phoneNumber.trim() || undefined,
+            password,
+          });
       if (res.authenticated && res.user) {
         setAuthenticatedUser(res.user);
+        const userLabel = res.user.displayName || res.user.email;
+        const contactSummary = res.user.phoneNumber
+          ? `Notifications active for ${res.user.email} & ${res.user.phoneNumber}.`
+          : `Signed in as ${res.user.email}.`;
+        useNotificationStore.getState().pushNotification({
+          id: `auth-${mode}-${res.user.id}-${Date.now()}`,
+          title: mode === 'login' ? `Welcome back, ${userLabel}` : `Account created for ${userLabel}`,
+          body: mode === 'login' ? `Signed in to ${ENV.APP_NAME}.` : contactSummary,
+          category: 'system',
+          variant: 'success',
+          durationMs: DEFAULT_POPUP_DURATION_MS,
+          timestamp: new Date().toISOString(),
+        });
         navigate(redirectTo, { replace: true });
       } else {
         setError('Unable to verify your session. Please try again.');
@@ -77,6 +93,15 @@ export function AuthPage() {
 
   const handlePreviewEnter = () => {
     enterPreviewMode();
+    useNotificationStore.getState().pushNotification({
+      id: `auth-preview-${Date.now()}`,
+      title: 'Local Preview Mode',
+      body: `Exploring ${ENV.APP_NAME} locally while backend is offline.`,
+      category: 'system',
+      variant: 'info',
+      durationMs: DEFAULT_POPUP_DURATION_MS,
+      timestamp: new Date().toISOString(),
+    });
     navigate(redirectTo, { replace: true });
   };
 
@@ -115,11 +140,10 @@ export function AuthPage() {
                 setMode('login');
                 setError(null);
               }}
-              className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
-                mode === 'login'
+              className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${mode === 'login'
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+                }`}
             >
               Sign In
             </button>
@@ -129,11 +153,10 @@ export function AuthPage() {
                 setMode('register');
                 setError(null);
               }}
-              className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
-                mode === 'register'
+              className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${mode === 'register'
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+                }`}
             >
               Create Account
             </button>
@@ -184,6 +207,26 @@ export function AuthPage() {
               </div>
             </div>
 
+            {mode === 'register' && (
+              <div className="space-y-1.5">
+                <label htmlFor="auth-phone" className="font-medium text-foreground">
+                  Mobile Number <span className="text-muted-foreground font-normal">(for notifications)</span>
+                </label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input
+                    id="auth-phone"
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="pl-9"
+                    autoComplete="tel"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label htmlFor="auth-password" className="font-medium text-foreground">
                 Password
@@ -214,8 +257,8 @@ export function AuthPage() {
               {isSubmitting
                 ? 'Authenticating...'
                 : mode === 'login'
-                ? 'Sign In'
-                : 'Create Account'}
+                  ? 'Sign In'
+                  : 'Create Account'}
             </Button>
           </form>
 

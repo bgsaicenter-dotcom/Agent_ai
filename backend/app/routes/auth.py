@@ -16,6 +16,11 @@ class RegisterRequest(BaseModel):
     displayName: str = Field(min_length=1, max_length=120)
     email: str = Field(min_length=3, max_length=255)
     password: str = Field(min_length=8, max_length=128)
+    phoneNumber: str | None = Field(default=None, max_length=32)
+
+
+class NotificationContactUpdateRequest(BaseModel):
+    phoneNumber: str | None = Field(default=None, max_length=32)
 
 
 class LoginRequest(BaseModel):
@@ -48,7 +53,12 @@ def get_session(
         return {"authenticated": False, "user": None}
     return {
         "authenticated": True,
-        "user": {"id": user.id, "displayName": user.display_name, "email": user.email},
+        "user": {
+            "id": user.id,
+            "displayName": user.display_name,
+            "email": user.email,
+            "phoneNumber": user.phone_number,
+        },
     }
 
 
@@ -65,10 +75,12 @@ def register(
     if existing:
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
 
+    clean_phone = (payload.phoneNumber or "").strip()
     user = UserModel(
         id=f"usr_{uuid.uuid4().hex[:12]}",
         display_name=payload.displayName.strip(),
         email=email,
+        phone_number=clean_phone or None,
         password_hash=hash_password(payload.password),
         role="user",
         is_active=True,
@@ -81,7 +93,12 @@ def register(
     _set_session_cookie(response, token)
     return {
         "authenticated": True,
-        "user": {"id": user.id, "displayName": user.display_name, "email": user.email},
+        "user": {
+            "id": user.id,
+            "displayName": user.display_name,
+            "email": user.email,
+            "phoneNumber": user.phone_number,
+        },
     }
 
 
@@ -102,7 +119,34 @@ def login(
     _set_session_cookie(response, token)
     return {
         "authenticated": True,
-        "user": {"id": user.id, "displayName": user.display_name, "email": user.email},
+        "user": {
+            "id": user.id,
+            "displayName": user.display_name,
+            "email": user.email,
+            "phoneNumber": user.phone_number,
+        },
+    }
+
+
+@router.patch("/notification-contact")
+def update_notification_contact(
+    payload: NotificationContactUpdateRequest,
+    user: UserModel = Depends(require_current_user),
+    db: Session = Depends(get_db),
+):
+    clean_phone = (payload.phoneNumber or "").strip()
+    user.phone_number = clean_phone or None
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return {
+        "updated": True,
+        "user": {
+            "id": user.id,
+            "displayName": user.display_name,
+            "email": user.email,
+            "phoneNumber": user.phone_number,
+        },
     }
 
 

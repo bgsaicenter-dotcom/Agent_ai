@@ -1,13 +1,16 @@
-const CACHE_VERSION = 'aether-shell-v2';
+const CACHE_VERSION = 'aether-shell-v4';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
+  '/favicon.ico',
   '/favicon.svg',
   '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png',
+  '/pwa-64x64.png',
+  '/pwa-192x192.png',
+  '/pwa-512x512.png',
+  '/maskable-icon-512x512.png',
+  '/apple-touch-icon-180x180.png',
+  '/icons/badge-72.png',
   '/data/aether_realtime_intents_v3.json',
   '/data/aether_call_intents.json',
 ];
@@ -85,6 +88,50 @@ self.addEventListener('fetch', (event) => {
         .catch(() => cached);
 
       return cached || networkFetch;
+    })
+  );
+});
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+  let payload = {};
+  try {
+    payload = event.data.json();
+  } catch {
+    payload = { title: 'Aether AI', body: event.data.text() };
+  }
+  const title = payload.title || 'Aether AI';
+  const body = payload.privacyMasked
+    ? 'New Aether notification. Open the app to view details.'
+    : payload.body || 'Open Aether AI for details.';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: '/pwa-192x192.png',
+      badge: '/icons/badge-72.png',
+      tag: payload.tag || 'aether-notification',
+      data: { url: payload.url || '/' },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          if ('navigate' in client && client.url !== targetUrl) {
+            void client.navigate(targetUrl);
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
     })
   );
 });

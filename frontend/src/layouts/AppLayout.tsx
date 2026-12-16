@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from '../components/common/BrandLogo';
+import { NotificationCenter } from '../components/common/NotificationCenter';
 import { PwaStatusBanner } from '../components/common/PwaStatusBanner';
 import { IncomingCallBanner } from '../features/caller/components/IncomingCallBanner';
 import { useCallerStore } from '../features/caller/stores/useCallerStore';
@@ -600,6 +601,7 @@ export function AppLayout() {
                     : 'Backend: Offline'}
               </span>
             </div>
+            <NotificationCenter />
             <button
               type="button"
               onClick={toggleTheme}
@@ -622,14 +624,17 @@ export function AppLayout() {
             <Menu className="h-5 w-5" />
           </button>
           <span className="text-sm font-semibold tracking-tight truncate">{currentTitle}</span>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle color theme"
-            className="rounded-lg p-2 -mr-2 text-muted-foreground hover:bg-accent hover:text-foreground"
-          >
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-1.5 -mr-1">
+            <NotificationCenter />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle color theme"
+              className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          </div>
         </header>
 
         <PwaStatusBanner />
@@ -655,7 +660,7 @@ export function AppLayout() {
             />
           </div>
         )}
-        <main className="flex-1 min-w-0 pb-[env(safe-area-inset-bottom)]">
+        <main className="flex-1 min-w-0 overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
           <Outlet />
         </main>
       </div>

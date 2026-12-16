@@ -5,6 +5,7 @@ export interface AuthUser {
   id: string;
   displayName: string;
   email: string;
+  phoneNumber?: string | null;
 }
 
 export interface AuthSessionResponse {
@@ -27,9 +28,19 @@ export const authApi = {
       method: 'POST',
       body: payload,
     }),
-  register: (payload: { displayName: string; email: string; password: string }) =>
+  register: (payload: {
+    displayName: string;
+    email: string;
+    phoneNumber?: string;
+    password: string;
+  }) =>
     apiRequest<AuthSessionResponse>(AUTH_ENDPOINTS.register, {
       method: 'POST',
+      body: payload,
+    }),
+  updateNotificationContact: (payload: { phoneNumber?: string; email?: string }) =>
+    apiRequest<AuthUser>('/auth/notification-contact', {
+      method: 'PATCH',
       body: payload,
     }),
   logout: () =>

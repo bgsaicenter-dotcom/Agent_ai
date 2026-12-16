@@ -10,11 +10,16 @@ interface BeforeInstallPromptEvent extends Event {
 export interface PwaStatus {
   isOnline: boolean;
   isStandalone: boolean;
+  isIosSafari: boolean;
   updateAvailable: boolean;
   canInstall: boolean;
+  installDismissed: boolean;
   applyUpdate: () => void;
   promptInstall: () => Promise<void>;
+  dismissInstallPrompt: () => void;
 }
+
+const INSTALL_DISMISSED_KEY = 'aether_pwa_install_dismissed';
 
 export function usePwaStatus(): PwaStatus {
   const queryClient = useQueryClient();
@@ -28,8 +33,20 @@ export function usePwaStatus(): PwaStatus {
       Boolean((window.navigator as { standalone?: boolean }).standalone)
     );
   });
+  const [isIosSafari] = useState<boolean>(() => {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    return /iphone|ipad|ipod/i.test(ua) && /safari/i.test(ua) && !/crios|fxios/i.test(ua);
+  });
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [canInstall, setCanInstall] = useState(false);
+  const [installDismissed, setInstallDismissed] = useState<boolean>(() => {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const waitingWorkerRef = useRef<ServiceWorker | null>(null);
   const installPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
@@ -144,12 +161,24 @@ export function usePwaStatus(): PwaStatus {
     setCanInstall(false);
   }, []);
 
+  const dismissInstallPrompt = useCallback(() => {
+    setInstallDismissed(true);
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
+
   return {
     isOnline,
     isStandalone,
+    isIosSafari,
     updateAvailable,
     canInstall,
+    installDismissed,
     applyUpdate,
     promptInstall,
+    dismissInstallPrompt,
   };
 }

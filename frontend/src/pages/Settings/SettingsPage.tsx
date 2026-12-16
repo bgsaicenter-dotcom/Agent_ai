@@ -42,6 +42,7 @@ import { useBackendAutomations } from '../../hooks/useBackendAutomations';
 import { useBackendCapabilities } from '../../hooks/useBackendCapabilities';
 import { useBackendHealth } from '../../hooks/useBackendHealth';
 import { useBackendSettings } from '../../hooks/useBackendSettings';
+import { usePwaStatus } from '../../hooks/usePwaStatus';
 import { BrowserAudioEngine } from '../../services/audio/audioEngine';
 import { authApi } from '../../services/api/authApi';
 import { clearUserSessionCaches } from '../../services/backend/synchronization';
@@ -180,6 +181,8 @@ export function SettingsPage() {
     remoteSaveSuccess,
   } = useBackendSettings();
   const { models, isLive: modelsLive, isLoading: modelsLoading } = useDynamicModels();
+  const { isStandalone, isIosSafari, canInstall, updateAvailable, applyUpdate, promptInstall } =
+    usePwaStatus();
 
   const envConfig = getEnvironmentConfig();
   const sections = showDeveloperSettings ? [...BASE_SECTIONS, DEVELOPER_SECTION] : BASE_SECTIONS;
@@ -516,6 +519,38 @@ export function SettingsPage() {
                         checked={general.soundEffects}
                         onCheckedChange={(v) => updateGeneral({ soundEffects: v })}
                       />
+                    </SettingRow>
+
+                    <SettingRow
+                      title="Install Aether App (PWA)"
+                      description={
+                        isStandalone
+                          ? 'Aether is currently running as an installed standalone app.'
+                          : isIosSafari
+                          ? 'On iOS Safari, tap the Share button and choose "Add to Home Screen".'
+                          : 'Install Aether for offline access, standalone window mode, and app shortcuts.'
+                      }
+                    >
+                      <div className="flex items-center gap-2">
+                        {isStandalone ? (
+                          <Badge variant="secondary">Installed</Badge>
+                        ) : canInstall ? (
+                          <Button size="sm" variant="outline" onClick={() => void promptInstall()}>
+                            <Download className="h-3.5 w-3.5" />
+                            Install Aether
+                          </Button>
+                        ) : (
+                          <Badge variant="outline">
+                            {isIosSafari ? 'Use Safari Share' : 'Browser Mode'}
+                          </Badge>
+                        )}
+                        {updateAvailable && (
+                          <Button size="sm" variant="secondary" onClick={applyUpdate}>
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            Update
+                          </Button>
+                        )}
+                      </div>
                     </SettingRow>
                   </SectionCard>
 

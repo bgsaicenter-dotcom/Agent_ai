@@ -13,7 +13,9 @@ from app.models.entities import (
     CallbackRequestModel,
     CallRecordModel,
     CallRuleModel,
+    UserModel,
 )
+from app.services.notifications import send_user_notification
 
 router = APIRouter(prefix="/caller", tags=["caller"])
 
@@ -395,6 +397,21 @@ async def receive_n8n_caller_webhook(
         if eligible
         else ""
     )
+
+    notification_result = None
+    user_row = db.query(UserModel).filter(UserModel.id == payload.userId).first()
+    if user_row and payload.event == "incoming":
+        notification_result = await send_user_notification(
+            email=user_row.email,
+            phone_number=user_row.phone_number,
+            title=f"Aether Call Alert: {payload.callerName}",
+            body=(
+                f"Incoming call from {payload.callerName} ({payload.phoneNumber}). "
+                f"Status: {'AI Answering' if eligible else 'Manual Ringing'}."
+            ),
+            event_type="incoming_call",
+        )
+
     return {
         "accepted": True,
         "callId": payload.callId,
@@ -402,4 +419,5 @@ async def receive_n8n_caller_webhook(
         "aiAttended": eligible,
         "answerDelaySeconds": delay_seconds,
         "disclosure": disclosure,
+        "notification": notification_result,
     }

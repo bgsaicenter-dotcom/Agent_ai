@@ -60,6 +60,13 @@ class Settings(BaseSettings):
     n8n_caller_webhook_url: str = Field(default="", alias="N8N_CALLER_WEBHOOK_URL")
     n8n_webhook_secret: str = Field(default="", alias="N8N_WEBHOOK_SECRET")
 
+    # Email / SMTP Notifications (Backend-only)
+    smtp_host: str = Field(default="", alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_user: str = Field(default="", alias="SMTP_USER")
+    smtp_password: str = Field(default="", alias="SMTP_PASSWORD")
+    smtp_from: str = Field(default="", alias="SMTP_FROM")
+
     # Cloud / Storage
     aws_region: str = Field(default="", alias="AWS_REGION")
     aws_s3_bucket: str = Field(default="", alias="AWS_S3_BUCKET")
